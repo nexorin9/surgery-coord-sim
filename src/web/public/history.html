@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>历史赛季 - 手术接台协同瓶颈推演</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; padding: 40px 20px; }
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: #888; font-size: 1.1em; }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .card-title { font-size: 1.3em; font-weight: 600; margin-bottom: 20px; }
+    .nav {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .nav a {
+      color: #888;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .nav a:hover, .nav a.active {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .season-list {
+      display: grid;
+      gap: 12px;
+    }
+    .season-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .season-item:hover {
+      background: rgba(255,255,255,0.08);
+    }
+    .season-item.active {
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+    }
+    .season-name {
+      font-weight: 600;
+    }
+    .season-meta {
+      color: #888;
+      font-size: 0.9em;
+    }
+    .season-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      background: rgba(0,255,136,0.2);
+      color: #00ff88;
+    }
+    .detail-view {
+      display: none;
+      margin-top: 20px;
+    }
+    .detail-view.active { display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    th { color: #888; font-weight: 500; font-size: 0.9em; }
+    .loading { text-align: center; padding: 40px; color: #888; }
+    .no-data { text-align: center; padding: 60px 20px; color: #888; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>历史赛季</h1>
+      <p class="subtitle">查看各赛季排行榜与对比</p>
+    </header>
+
+    <nav class="nav">
+      <a href="/">排行榜</a>
+      <a href="/dept_detail.html">科室详情</a>
+      <a href="/simulate.html">仿真配置</a>
+      <a href="/history.html" class="active">历史赛季</a>
+    </nav>
+
+    <div class="card">
+      <h2 class="card-title">所有赛季</h2>
+      <div class="season-list" id="seasonList">
+        <div class="loading">加载中...</div>
+      </div>
+
+      <div class="detail-view" id="detailView">
+        <h3 id="detailTitle" style="margin-bottom: 16px;"></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>科室</th>
+              <th>赛季积分</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let seasonsData = [];
+    let currentSeason = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/seasons');
+        const data = await res.json();
+
+        if (!data.seasons || data.seasons.length === 0) {
+          document.getElementById('seasonList').innerHTML = '<div class="no-data">暂无历史赛季</div>';
+          return;
+        }
+
+        seasonsData = data.seasons;
+        renderSeasons(data.seasons);
+      } catch (err) {
+        document.getElementById('seasonList').innerHTML = '<div class="no-data">加载失败</div>';
+      }
+    });
+
+    function renderSeasons(seasons) {
+      const list = document.getElementById('seasonList');
+      list.innerHTML = seasons.map((s, i) => `
+        <div class="season-item${i === 0 ? ' active' : ''}" data-season="${s.name}" onclick="selectSeason('${s.name}')">
+          <div>
+            <div class="season-name">${s.name}</div>
+            <div class="season-meta">${new Date(s.createdAt).toLocaleDateString()} · ${s.totalRuns} 次仿真</div>
+          </div>
+          ${i === 0 ? '<span class="season-badge">当前</span>' : ''}
+        </div>
+      `).join('');
+
+      if (seasons.length > 0) {
+        selectSeason(seasons[0].name);
+      }
+    }
+
+    async function selectSeason(seasonName) {
+      // Update active state
+      document.querySelectorAll('.season-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.season === seasonName);
+      });
+
+      const detailView = document.getElementById('detailView');
+      detailView.classList.add('active');
+      document.getElementById('detailTitle').textContent = seasonName;
+
+      try {
+        const res = await fetch(`/api/leaderboard?season=${encodeURIComponent(seasonName)}`);
+        const data = await res.json();
+
+        if (!data.entries || data.entries.length === 0) {
+          document.getElementById('detailBody').innerHTML = '<tr><td colspan="3">暂无数据</td></tr>';
+          return;
+        }
+
+        document.getElementById('detailBody').innerHTML = data.entries.map(e => `
+          <tr>
+            <td>#${e.rank}</td>
+            <td>${e.deptName}</td>
+            <td>${e.totalScore.toFixed(1)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        document.getElementById('detailBody').innerHTML = '<tr><td colspan="3">加载失败</td></tr>';
+      }
+    }
+  </script>
+</body>
+</html>

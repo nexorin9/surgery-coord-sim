@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>手术接台协同瓶颈推演 - 赛季排行榜</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: #888;
+      font-size: 1.1em;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1.3em;
+      font-weight: 600;
+    }
+    .strategy-select {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 8px 16px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .strategy-select option {
+      background: #1a1a2e;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    th {
+      color: #888;
+      font-weight: 500;
+      font-size: 0.9em;
+    }
+    .rank {
+      font-weight: bold;
+      font-size: 1.2em;
+    }
+    .rank-1 { color: #ffd700; }
+    .rank-2 { color: #c0c0c0; }
+    .rank-3 { color: #cd7f32; }
+    .dept-name {
+      font-weight: 500;
+    }
+    .score {
+      color: #00d4ff;
+      font-weight: 600;
+    }
+    .change {
+      font-size: 0.9em;
+    }
+    .change.up { color: #00ff88; }
+    .change.down { color: #ff4757; }
+    .change.same { color: #888; }
+    .btn {
+      background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+      border: none;
+      border-radius: 12px;
+      padding: 16px 32px;
+      color: white;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+      margin-top: 20px;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0,212,255,0.3);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .loading::after {
+      content: '';
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .bar-chart {
+      margin-top: 20px;
+    }
+    .bar-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .bar-label {
+      width: 80px;
+      font-size: 0.9em;
+    }
+    .bar-container {
+      flex: 1;
+      height: 24px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 0 12px;
+    }
+    .bar {
+      height: 100%;
+      border-radius: 12px;
+      transition: width 0.5s ease;
+    }
+    .bar-value {
+      width: 60px;
+      text-align: right;
+      font-size: 0.9em;
+      color: #00d4ff;
+    }
+    .nav {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .nav a {
+      color: #888;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .nav a:hover, .nav a.active {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .no-data {
+      text-align: center;
+      padding: 60px 20px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>手术接台协同瓶颈推演</h1>
+      <p class="subtitle">赛季排行榜 - 基于离散事件仿真的科室效率评估</p>
+    </header>
+
+    <nav class="nav">
+      <a href="/" class="active">排行榜</a>
+      <a href="/dept_detail.html">科室详情</a>
+      <a href="/simulate.html">仿真配置</a>
+      <a href="/history.html">历史赛季</a>
+    </nav>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" id="seasonTitle">加载中...</h2>
+        <div>
+          <select id="strategySelect" class="strategy-select">
+            <option value="optimistic">快速响应</option>
+            <option value="median" selected>中位响应</option>
+            <option value="pessimistic">慢速响应</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="leaderboardContent">
+        <div class="loading">加载中...</div>
+      </div>
+    </div>
+
+    <button class="btn" id="simulateBtn">开始仿真</button>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Load leaderboard on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLeaderboard();
+    });
+
+    async function loadLeaderboard() {
+      const content = document.getElementById('leaderboardContent');
+      try {
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+
+        if (!data.entries || data.entries.length === 0) {
+          content.innerHTML = '<div class="no-data">暂无数据，请先运行仿真</div>';
+          return;
+        }
+
+        document.getElementById('seasonTitle').textContent = data.seasonName;
+
+        const maxScore = Math.max(...data.entries.map(e => e.totalScore));
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>科室</th>
+                <th>赛季积分</th>
+                <th>变化</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        data.entries.forEach(entry => {
+          const rankClass = entry.rank <= 3 ? `rank-${entry.rank}` : '';
+          const changeClass = entry.change || 'same';
+          const changeSymbol = entry.change === 'up' ? '↑' : entry.change === 'down' ? '↓' : '-';
+
+          html += `
+            <tr>
+              <td class="rank ${rankClass}">#${entry.rank}</td>
+              <td class="dept-name">${entry.deptName}</td>
+              <td class="score">${entry.totalScore.toFixed(1)}</td>
+              <td class="change ${changeClass}">${changeSymbol}</td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table>';
+
+        // Add bar chart
+        html += '<div class="bar-chart">';
+        data.entries.forEach(entry => {
+          const barWidth = (entry.totalScore / maxScore) * 100;
+          const rankClass = entry.rank <= 3 ? `rank-${entry.rank}` : '';
+          html += `
+            <div class="bar-item">
+              <span class="bar-label ${rankClass}">#${entry.rank}</span>
+              <div class="bar-container">
+                <div class="bar" style="width: ${barWidth}%; background: linear-gradient(90deg, #00d4ff, #7b2ff7);"></div>
+              </div>
+              <span class="bar-value">${entry.totalScore.toFixed(1)}</span>
+            </div>
+          `;
+        });
+        html += '</div>';
+
+        content.innerHTML = html;
+      } catch (err) {
+        content.innerHTML = '<div class="no-data">加载失败: ' + err.message + '</div>';
+      }
+    }
+
+    // Simulate button
+    document.getElementById('simulateBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('simulateBtn');
+      const strategy = document.getElementById('strategySelect').value;
+
+      btn.disabled = true;
+      btn.textContent = '仿真运行中...';
+
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ runs: 10, strategy })
+        });
+
+        if (!res.ok) throw new Error('Simulation failed');
+
+        btn.textContent = '仿真完成!';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = '开始仿真';
+          loadLeaderboard();
+        }, 1500);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '开始仿真';
+        alert('仿真失败: ' + err.message);
+      }
+    });
+  </script>
+</body>
+</html>

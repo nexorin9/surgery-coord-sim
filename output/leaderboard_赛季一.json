@@ -1,0 +1,12 @@
+{
+  "seasonName": "赛季一",
+  "exportTimestamp": "2026-05-13T10:00:32.235Z",
+  "entries": [
+    {
+      "rank": 1,
+      "deptId": 1,
+      "deptName": "科室1",
+      "totalScore": 100
+    }
+  ]
+}

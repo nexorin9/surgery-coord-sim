@@ -1,0 +1,13 @@
+.env
+node_modules/
+data/
+logs/
+__pycache__/
+score.json
+*.db
+*.log
+dist/
+build/
+coverage/
+.env.local
+.env.*.local
